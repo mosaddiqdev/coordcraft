@@ -85,6 +85,16 @@ def _p(rich_prompt_fn, *args, **kwargs):
     return result
 
 
+def _run_spinner(message, fn, *args, **kwargs):
+    try:
+        with console.status(message, spinner="dots"):
+            return fn(*args, **kwargs)
+    except KeyboardInterrupt:
+        console.print()
+        console.print(" Cancelled.", style=THEME.warn)
+        raise Cancelled()
+
+
 def _continue():
     try:
         _q(lambda: questionary.press_any_key_to_continue(
@@ -161,13 +171,17 @@ def screen_search_all(seed: int, gen: GenWrapper):
     g = gen.get(dim)
 
     print_section("Biomes")
-    with console.status("Scanning biomes...", spinner="dots"):
-        biomes = closest_biomes_all(g, dim, cx, cz, radius=radius)
+    try:
+        biomes = _run_spinner("Scanning biomes...", closest_biomes_all, g, dim, cx, cz, radius=radius)
+    except Cancelled:
+        return
     print_biomes(biomes)
 
     print_section("Structures")
-    with console.status("Searching for structures...", spinner="dots"):
-        structs = all_structures_near(g, dim, cx, cz)
+    try:
+        structs = _run_spinner("Searching for structures...", all_structures_near, g, dim, cx, cz)
+    except Cancelled:
+        return
     print_structures(structs)
 
     write_entry(seed, "search_all", {
@@ -200,8 +214,10 @@ def screen_find_structure(seed: int, gen: GenWrapper):
     console.print()
 
     g = gen.get(dim)
-    with console.status(f"Searching for {struct_name}...", spinner="dots"):
-        results = closest_structure_top_n(g, struct_type, struct_name, cx, cz, n=top_n, max_radius_blocks=max_dist)
+    try:
+        results = _run_spinner(f"Searching for {struct_name}...", closest_structure_top_n, g, struct_type, struct_name, cx, cz, n=top_n, max_radius_blocks=max_dist)
+    except Cancelled:
+        return
     print_structures(results)
 
     write_entry(seed, "find_structure", {
@@ -233,8 +249,10 @@ def screen_find_biome(seed: int, gen: GenWrapper):
     console.print()
 
     g = gen.get(dim)
-    with console.status(f"Searching for {biome_name(target)}...", spinner="dots"):
-        results = closest_specific_biome_top_n(g, target, cx, cz, n=top_n)
+    try:
+        results = _run_spinner(f"Searching for {biome_name(target)}...", closest_specific_biome_top_n, g, target, cx, cz, n=top_n)
+    except Cancelled:
+        return
     print_biomes(results)
 
     write_entry(seed, "find_biome", {
@@ -264,8 +282,10 @@ def screen_ssv_fortress(seed: int, gen: GenWrapper):
     console.print()
 
     g = gen.get(Dimension.DIM_NETHER)
-    with console.status("Analyzing fortress purity...", spinner="dots"):
-        results = find_ssv_fortresses(g, cx, cz, purity_radius=purity_radius, n=top_n)
+    try:
+        results = _run_spinner("Analyzing fortress purity...", find_ssv_fortresses, g, cx, cz, purity_radius=purity_radius, n=top_n)
+    except Cancelled:
+        return
     print_ssv_results(results)
 
     write_entry(seed, "ssv", {
@@ -291,13 +311,17 @@ def screen_quick_scan(seed: int, gen: GenWrapper):
     g_ow = gen.get(Dimension.DIM_OVERWORLD)
 
     print_section("Biomes")
-    with console.status("Scanning Overworld biomes...", spinner="dots"):
-        biomes = closest_biomes_all(g_ow, Dimension.DIM_OVERWORLD, sx, sz, radius=5000)
+    try:
+        biomes = _run_spinner("Scanning Overworld biomes...", closest_biomes_all, g_ow, Dimension.DIM_OVERWORLD, sx, sz, radius=5000)
+    except Cancelled:
+        return
     print_biomes(biomes)
 
     print_section("Structures")
-    with console.status("Searching Overworld structures...", spinner="dots"):
-        structs = all_structures_near(g_ow, Dimension.DIM_OVERWORLD, sx, sz)
+    try:
+        structs = _run_spinner("Searching Overworld structures...", all_structures_near, g_ow, Dimension.DIM_OVERWORLD, sx, sz)
+    except Cancelled:
+        return
     print_structures(structs)
 
     print_section("Fortresses · Soul Sand Valley")
@@ -305,8 +329,10 @@ def screen_quick_scan(seed: int, gen: GenWrapper):
     console.print()
 
     g_nether = gen.get(Dimension.DIM_NETHER)
-    with console.status("Analyzing fortress purity...", spinner="dots"):
-        fortresses = find_ssv_fortresses(g_nether, nx, nz, purity_radius=100, n=5)
+    try:
+        fortresses = _run_spinner("Analyzing fortress purity...", find_ssv_fortresses, g_nether, nx, nz, purity_radius=100, n=5)
+    except Cancelled:
+        return
     print_ssv_results(fortresses)
 
     write_clean_entry(seed, {
@@ -353,7 +379,7 @@ def run():
 
     try:
         seed, version = select_seed_version()
-    except Cancelled:
+    except (Cancelled, KeyboardInterrupt):
         return
     gen = GenWrapper(seed, version)
 
@@ -377,7 +403,7 @@ def run():
                 questionary.Choice("Change seed", "change_seed"),
                 questionary.Choice("Exit", "exit"),
             ]))
-        except Cancelled:
+        except (Cancelled, KeyboardInterrupt):
             break
 
         if choice == "quick_scan":

@@ -22,8 +22,11 @@ def suppress_stderr():
 
 def run_cli():
     from coordcraft.cli.app import run as cli_run
-    with suppress_stderr():
-        cli_run()
+    try:
+        with suppress_stderr():
+            cli_run()
+    except KeyboardInterrupt:
+        print(file=sys.stderr)
 
 
 def run_cmd(args):
@@ -156,6 +159,9 @@ def main():
     try:
         with suppress_stderr():
             run_cmd(args)
+    except KeyboardInterrupt:
+        print(file=sys.stderr)
+        sys.exit(130)
     except Exception as e:
         print(f"error: {e}", file=sys.stderr)
         sys.exit(1)
