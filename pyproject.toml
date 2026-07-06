@@ -1,0 +1,23 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "coordcraft"
+version = "1.0.0"
+description = "Minecraft seed analyzer — find biomes, structures, and SSV-pure Nether fortresses"
+requires-python = ">=3.11"
+dependencies = [
+    "cubiomespi>=1.0",
+    "rich>=13.0",
+    "questionary>=2.0",
+]
+
+[project.urls]
+Source = "https://github.com/yourname/coordcraft"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/coordcraft"]
+
+[project.scripts]
+coordcraft = "coordcraft.main:main"
