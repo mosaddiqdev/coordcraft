@@ -139,18 +139,25 @@ def select_structure(dim: int) -> tuple:
     return _q(lambda: _select("Select structure", choices))
 
 
+def _convert_coords(cx: int, cz: int, dim: int) -> tuple[int, int]:
+    if dim == Dimension.DIM_NETHER:
+        cx //= 8
+        cz //= 8
+    elif dim == Dimension.DIM_END:
+        cx, cz = 0, 0
+    return cx, cz
+
+
 def get_coords(use_spawn: bool, gen: GenWrapper, dim: int = None) -> tuple[int, int]:
     if use_spawn:
         sx, sz = gen.spawn()
-        if dim == Dimension.DIM_NETHER:
-            sx //= 8
-            sz //= 8
-        elif dim == Dimension.DIM_END:
-            sx, sz = 0, 0
+        sx, sz = _convert_coords(sx, sz, dim)
         console.print(f" Using spawn — X {sx}  Z {sz}", style=THEME.iron)
         return sx, sz
-    cx = int(_p(IntPrompt.ask, "X coordinate", default="0"))
-    cz = int(_p(IntPrompt.ask, "Z coordinate", default="0"))
+    cx = int(_p(IntPrompt.ask, "Enter Overworld X", default="0"))
+    cz = int(_p(IntPrompt.ask, "Enter Overworld Z", default="0"))
+    cx, cz = _convert_coords(cx, cz, dim)
+    console.print(f" Converted — X {cx}  Z {cz}", style=THEME.iron)
     return cx, cz
 
 
@@ -305,50 +312,96 @@ def screen_quick_scan(seed: int, gen: GenWrapper):
 
     console.clear()
     print_section("Quick Scan")
-    print_context(f"Seed {seed}", f"Overworld spawn X {sx}  Z {sz}")
+    print_context(f"Seed {seed}", f"Spawn X {sx}  Z {sz}")
     console.print()
 
+    # Overworld
+    print_section("Overworld · Biomes")
     g_ow = gen.get(Dimension.DIM_OVERWORLD)
-
-    print_section("Biomes")
     try:
-        biomes = _run_spinner("Scanning Overworld biomes...", closest_biomes_all, g_ow, Dimension.DIM_OVERWORLD, sx, sz, radius=5000)
+        ow_biomes = _run_spinner("Scanning Overworld biomes...", closest_biomes_all, g_ow, Dimension.DIM_OVERWORLD, sx, sz, radius=5000)
     except Cancelled:
         return
-    print_biomes(biomes)
+    print_biomes(ow_biomes)
 
-    print_section("Structures")
+    print_section("Overworld · Structures")
     try:
-        structs = _run_spinner("Searching Overworld structures...", all_structures_near, g_ow, Dimension.DIM_OVERWORLD, sx, sz)
+        ow_structs = _run_spinner("Searching Overworld structures...", all_structures_near, g_ow, Dimension.DIM_OVERWORLD, sx, sz)
     except Cancelled:
         return
-    print_structures(structs)
+    print_structures(ow_structs)
 
-    print_section("Fortresses · Soul Sand Valley")
+    # Nether
+    print_section("Nether · Biomes")
+    g_nether = gen.get(Dimension.DIM_NETHER)
+    try:
+        nether_biomes = _run_spinner("Scanning Nether biomes...", closest_biomes_all, g_nether, Dimension.DIM_NETHER, nx, nz, radius=5000)
+    except Cancelled:
+        return
+    print_biomes(nether_biomes)
+
+    print_section("Nether · Structures")
+    try:
+        nether_structs = _run_spinner("Searching Nether structures...", all_structures_near, g_nether, Dimension.DIM_NETHER, nx, nz)
+    except Cancelled:
+        return
+    print_structures(nether_structs)
+
+    print_section("Nether · Fortresses in Soul Sand Valley")
     print_context(f"Center X {nx}  Z {nz}  (spawn ÷ 8)")
     console.print()
-
-    g_nether = gen.get(Dimension.DIM_NETHER)
     try:
         fortresses = _run_spinner("Analyzing fortress purity...", find_ssv_fortresses, g_nether, nx, nz, purity_radius=100, n=5)
     except Cancelled:
         return
     print_ssv_results(fortresses)
 
+    # End
+    print_section("End · Biomes")
+    g_end = gen.get(Dimension.DIM_END)
+    try:
+        end_biomes = _run_spinner("Scanning End biomes...", closest_biomes_all, g_end, Dimension.DIM_END, 0, 0, radius=5000)
+    except Cancelled:
+        return
+    print_biomes(end_biomes)
+
+    print_section("End · Structures")
+    try:
+        end_structs = _run_spinner("Searching End structures...", all_structures_near, g_end, Dimension.DIM_END, 0, 0)
+    except Cancelled:
+        return
+    print_structures(end_structs)
+
     write_clean_entry(seed, {
         "seed": seed,
         "spawn": {"x": sx, "z": sz},
         "overworld_biomes": [
             {"name": r.name, "id": r.biome_id, "x": r.x, "z": r.z, "distance": r.distance}
-            for r in biomes
+            for r in ow_biomes
         ],
         "overworld_structures": [
             {"name": r.name, "id": r.structure_id, "x": r.x, "z": r.z, "distance": r.distance}
-            for r in structs
+            for r in ow_structs
+        ],
+        "nether_biomes": [
+            {"name": r.name, "id": r.biome_id, "x": r.x, "z": r.z, "distance": r.distance}
+            for r in nether_biomes
+        ],
+        "nether_structures": [
+            {"name": r.name, "id": r.structure_id, "x": r.x, "z": r.z, "distance": r.distance}
+            for r in nether_structs
         ],
         "nether_fortresses": [
             {"x": r.x, "z": r.z, "distance": r.distance}
             for r in fortresses
+        ],
+        "end_biomes": [
+            {"name": r.name, "id": r.biome_id, "x": r.x, "z": r.z, "distance": r.distance}
+            for r in end_biomes
+        ],
+        "end_structures": [
+            {"name": r.name, "id": r.structure_id, "x": r.x, "z": r.z, "distance": r.distance}
+            for r in end_structs
         ],
     })
     console.print()
@@ -394,7 +447,7 @@ def run():
 
         try:
             choice = _q(lambda: _select("", [
-                questionary.Choice("Quick scan  ·  Overworld all + Nether SSV", "quick_scan"),
+                questionary.Choice("Quick scan  ·  All dimensions", "quick_scan"),
                 questionary.Choice("Search all biomes & structures near a location", "search_all"),
                 questionary.Choice("Find top N closest specific structure", "find_struct"),
                 questionary.Choice("Find top N closest specific biome", "find_biome"),

@@ -4,7 +4,7 @@ Minecraft seed analyzer for finding biomes, structures, and Nether fortresses in
 
 ## Features
 
-- **Quick Scan** - Overworld biomes + structures and Nether SSV fortresses in one run
+- **Quick Scan** - All dimensions (Overworld, Nether, End) biomes, structures, and Nether SSV fortresses in one run
 - **Search all biomes & structures** near a location, sorted by distance
 - **Top-N search** for a specific structure or biome
 - **Nether Fortress SSV purifier** - finds fortresses whose surrounding blocks are entirely Soul Sand Valley

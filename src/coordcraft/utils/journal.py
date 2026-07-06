@@ -55,11 +55,17 @@ def all_seed_files(seed: int) -> list[str]:
 
 def format_any(data) -> list[str]:
     if isinstance(data, dict):
-        lines = [f"Quick scan — spawn ({data.get('spawn', {}).get('x', '?')}, {data.get('spawn', {}).get('z', '?')})"]
-        b = data.get("overworld_biomes", [])
-        s = data.get("overworld_structures", [])
-        f = data.get("nether_fortresses", [])
-        lines.append(f"  Biomes: {len(b)}  |  Structures: {len(s)}  |  Fortresses: {len(f)}")
+        lines = [f"Quick scan  spawn ({data.get('spawn', {}).get('x', '?')}, {data.get('spawn', {}).get('z', '?')})"]
+        ow_b = len(data.get("overworld_biomes", []))
+        ow_s = len(data.get("overworld_structures", []))
+        n_b = len(data.get("nether_biomes", []))
+        n_s = len(data.get("nether_structures", []))
+        n_f = len(data.get("nether_fortresses", []))
+        e_b = len(data.get("end_biomes", []))
+        e_s = len(data.get("end_structures", []))
+        lines.append(f"  Overworld: {ow_b} biomes, {ow_s} structures")
+        lines.append(f"  Nether:    {n_b} biomes, {n_s} structures, {n_f} fortresses")
+        lines.append(f"  End:       {e_b} biomes, {e_s} structures")
         return lines
     if isinstance(data, list):
         lines = []
